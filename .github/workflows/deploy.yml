@@ -4,8 +4,12 @@
 # Because the job sets `environment:`, the OIDC subject is
 #   repo:<org>/<repo>:environment:<dev|prod>
 # so create the SP federation policy with entity type "Environment" (one per environment).
-# Pushes to main deploy DEV only. PROD is manual (workflow_dispatch) and should be gated by
-# required reviewers on the GitHub `prod` environment.
+# Manual runs only (workflow_dispatch), so the example doesn't fail on every push before it's
+# configured. To deploy DEV on every push to main once it's set up, add:
+#   push:
+#     branches: [main]
+# Gate PROD with required reviewers on the GitHub `prod` environment.
+# Required configuration (repo or environment variables): DATABRICKS_HOST, DATABRICKS_CLIENT_ID.
 name: deploy
 
 on:
@@ -16,8 +20,6 @@ on:
         type: choice
         options: [dev, prod]
         default: dev
-  push:
-    branches: [main]
 
 permissions:
   id-token: write   # required for OIDC
@@ -38,6 +40,16 @@ jobs:
       DATABRICKS_AUTH_TYPE: github-oidc
       BUNDLE_VAR_deploy_sp_app_id: ${{ vars.DATABRICKS_CLIENT_ID }}
     steps:
+      - name: Check configuration
+        run: |
+          missing=""
+          [ -n "$DATABRICKS_HOST" ] || missing="$missing DATABRICKS_HOST"
+          [ -n "$DATABRICKS_CLIENT_ID" ] || missing="$missing DATABRICKS_CLIENT_ID"
+          if [ -n "$missing" ]; then
+            echo "::error::Not configured. Set these GitHub variables for the '$TARGET' environment:$missing, and add an OIDC federation policy on the service principal. See README section 4."
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
 
       - uses: databricks/setup-cli@main

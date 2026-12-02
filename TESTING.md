@@ -30,5 +30,5 @@ Environment: Databricks CLI v1.21.0 (direct engine), AWS workspace, Lakebase Aut
 | `databricks bundle run agent_app -t dev` | OK: app RUNNING |
 | `scripts/smoke_test.sh dev` | PASS: app SP connected, INSERT into IDENTITY + BIGSERIAL tables, SELECT back |
 | `roles/create_sp_role.sql` (run twice) | 1st: role created; 2nd: `already exists, skipping`; both exit 0 |
-| GitHub Actions workflow | Not executed (needs a CI service principal with an OIDC federation policy) |
+| GitHub Actions workflow | Partially: ran on `ubuntu-latest` without configuration. Checkout, `setup-cli` (pinned 1.21.0) and `psql` install passed; `bundle validate` stopped at auth (`github-oidc auth: missing Host`), as expected with no variables set. Not run with a configured CI service principal + OIDC federation policy. |
 | `prod` target | Validated only (`--strict`); not deployed. HA endpoint group, `is_protected`, and CAN_MANAGE-for-SP from the prod target were not exercised here (CAN_MANAGE via bundle was verified in the earlier throwaway test). |

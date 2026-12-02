@@ -53,7 +53,7 @@ Prereqs: Databricks CLI >= 1.4.0 (roles/databases), `psql`, `python3`.
 file must be idempotent (`IF NOT EXISTS`). For real projects use a migration tool with version
 tracking (Flyway, Alembic, Liquibase, sqitch).
 
-CI (`.github/workflows/deploy.yml`): pushes to `main` deploy `dev`; `prod` is a manual run. Gate it with
+CI (`.github/workflows/deploy.yml`): manual runs only (Actions → deploy → Run workflow, choose `dev` or `prod`); add a `push` trigger once it's configured. It needs GitHub variables `DATABRICKS_HOST` and `DATABRICKS_CLIENT_ID` (the deploying service principal's application ID). Gate it with
 required reviewers on the GitHub `prod` environment. Because the job uses GitHub environments, create
 the service principal's OIDC federation policy with entity type **Environment** (one per environment).
 
