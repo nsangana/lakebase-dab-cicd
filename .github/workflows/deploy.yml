@@ -1,0 +1,63 @@
+# CI/CD: validate -> deploy -> migrate + grant -> start app -> smoke test.
+# Auth: GitHub OIDC workload identity federation for the deploying service principal
+# (no long-lived secrets): https://docs.databricks.com/aws/en/dev-tools/auth/provider-github
+# Because the job sets `environment:`, the OIDC subject is
+#   repo:<org>/<repo>:environment:<dev|prod>
+# so create the SP federation policy with entity type "Environment" (one per environment).
+# Pushes to main deploy DEV only. PROD is manual (workflow_dispatch) and should be gated by
+# required reviewers on the GitHub `prod` environment.
+name: deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Bundle target
+        type: choice
+        options: [dev, prod]
+        default: dev
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write   # required for OIDC
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.target || 'dev' }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target || 'dev' }}
+    env:
+      TARGET: ${{ inputs.target || 'dev' }}
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}   # deploying SP application ID
+      DATABRICKS_AUTH_TYPE: github-oidc
+      BUNDLE_VAR_deploy_sp_app_id: ${{ vars.DATABRICKS_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: databricks/setup-cli@main
+        with:
+          version: 1.21.0   # pin the CLI version the bundle was tested with
+
+      - name: Install psql
+        run: sudo apt-get update -y && sudo apt-get install -y postgresql-client
+
+      - name: Validate (strict, so invalid values fail instead of warning)
+        run: databricks bundle validate -t "$TARGET" --strict
+
+      - name: Deploy Lakebase project, branch, endpoint, roles, database, permissions, app
+        run: databricks bundle deploy -t "$TARGET"
+
+      - name: Migrate schema and grant the app SP
+        run: ./scripts/migrate.sh "$TARGET"
+
+      - name: Start the app (bundle deploy uploads code but does not restart the app)
+        run: databricks bundle run agent_app -t "$TARGET"
+
+      - name: Smoke test as the app SP
+        run: ./scripts/smoke_test.sh "$TARGET"

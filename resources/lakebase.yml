@@ -1,0 +1,41 @@
+# Q1: Lakebase infrastructure as code.
+resources:
+  postgres_projects:
+    lakebase:
+      project_id: ${var.project_id}
+      display_name: Lakebase CI/CD demo
+      pg_version: 17
+
+  # Creating a project auto-creates the `production` branch and its `primary` read-write
+  # endpoint. To manage them from the bundle, ADOPT them with replace_existing: true.
+  # Without it, deploy fails with: 400 "read_write endpoint already exists".
+  postgres_branches:
+    production:
+      parent: ${resources.postgres_projects.lakebase.name}
+      branch_id: production
+      no_expiry: true
+      replace_existing: true
+
+  postgres_endpoints:
+    primary:
+      parent: ${resources.postgres_branches.production.name}
+      endpoint_id: primary
+      endpoint_type: ENDPOINT_TYPE_READ_WRITE
+      autoscaling_limit_min_cu: ${var.min_cu}
+      autoscaling_limit_max_cu: ${var.max_cu}
+      replace_existing: true
+
+  # A database needs an owner role. A declared role keeps the bundle portable
+  # (the auto-created project-owner role ID is derived from the creator's identity).
+  postgres_roles:
+    db_owner:
+      parent: ${resources.postgres_branches.production.name}
+      role_id: db-owner
+      postgres_role: db_owner
+
+  postgres_databases:
+    app_db:
+      parent: ${resources.postgres_branches.production.name}
+      database_id: app-db
+      postgres_database: app_db
+      role: ${resources.postgres_roles.db_owner.id}

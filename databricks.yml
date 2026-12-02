@@ -1,0 +1,60 @@
+# Lakebase + Databricks App, deployed end to end with Declarative Automation Bundles (DABs).
+# Lakebase support in bundles is Beta. Tested with Databricks CLI v1.21.0 (direct engine).
+bundle:
+  name: lakebase-dab-cicd
+
+include:
+  - resources/*.yml
+
+variables:
+  project_id:
+    description: Lakebase project ID (lowercase letters, digits, hyphens)
+    default: lakebase-cicd
+  app_name:
+    description: Databricks App name (unique in the workspace, max 30 chars)
+    default: lakebase-cicd-app
+  min_cu:
+    description: Minimum compute units on the read-write endpoint
+    default: 0.5
+  max_cu:
+    description: Maximum compute units on the read-write endpoint (max - min <= 16)
+    default: 1
+  deploy_sp_app_id:
+    description: >-
+      Application (client) ID of the CI/CD service principal. Granted CAN_MANAGE on the
+      Lakebase project in the prod target (required to add Lakebase as an app resource).
+    default: ""
+
+targets:
+  # Developer sandbox: small compute, scale-to-zero, no HA.
+  dev:
+    default: true
+    mode: development
+    variables:
+      project_id: lakebase-cicd-dev     # dev mode does not prefix Lakebase/app names
+      app_name: lakebase-cicd-dev-app
+
+  # Production: protected branch, HA endpoint with a readable secondary, CAN_MANAGE for the CI SP.
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      min_cu: 1
+      max_cu: 4
+    resources:
+      postgres_projects:
+        lakebase:
+          permissions:
+            - service_principal_name: ${var.deploy_sp_app_id}
+              level: CAN_MANAGE   # only CAN_USE or CAN_MANAGE are grantable
+      postgres_branches:
+        production:
+          is_protected: true
+      postgres_endpoints:
+        primary:
+          no_suspension: true       # required for HA
+          group:
+            min: 2
+            max: 2
+            enable_readable_secondaries: true

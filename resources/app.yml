@@ -1,0 +1,16 @@
+# Q3/Q4: Databricks App with Lakebase as a resource.
+# Adding the resource creates a Postgres role named after the app SP's client ID and grants it
+# CONNECT + CREATE on the database. It gets NO access to tables created by other roles; those
+# are granted by grants/app_grants.sql. The deploying identity needs CAN MANAGE on the project.
+resources:
+  apps:
+    agent_app:
+      name: ${var.app_name}
+      description: Agent backend using Lakebase for conversational memory
+      source_code_path: ../app
+      resources:
+        - name: lakebase
+          postgres:
+            branch: ${resources.postgres_branches.production.name}
+            database: ${resources.postgres_databases.app_db.name}
+            permission: CAN_CONNECT_AND_CREATE
