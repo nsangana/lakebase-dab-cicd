@@ -120,6 +120,10 @@ Admin checklist:
 5. Only if used: `CREATE CATALOG` on the metastore (UC catalog for the database) and UC privileges on source
    tables (synced tables).
 6. CI auth: GitHub OIDC [workload identity federation](https://docs.databricks.com/aws/en/dev-tools/auth/provider-github).
+   Creating the federation policy requires an **account admin**.
+7. **Network access from the CI runner.** If the workspace uses [IP access lists](https://docs.databricks.com/aws/en/security/network/front-end/ip-access-list),
+   GitHub-hosted runners are blocked (`403 Source IP address ... is blocked by Databricks IP ACL`). Use a
+   self-hosted runner inside an allowed network, or allow the runner egress IPs.
 
 Docs: [CI/CD on Databricks](https://docs.databricks.com/aws/en/dev-tools/ci-cd/flows) ·
 [Databricks Apps CI/CD](https://docs.databricks.com/aws/en/dev-tools/databricks-apps/cicd-github-actions)
