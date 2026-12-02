@@ -4,6 +4,12 @@ A working reference for deploying **Lakebase (Autoscaling)** with a **Databricks
 **Declarative Automation Bundles** (DABs, formerly Databricks Asset Bundles), including the Postgres-side
 steps (schema migration, grants, roles) and the permissions a CI/CD service principal needs.
 
+> [!IMPORTANT]
+> **This is an illustrative example, not a production-ready solution.** It was tested end to end only on
+> a `dev` target in a sandbox workspace (see [TESTING.md](TESTING.md)). Before deploying to PROD, test
+> it yourself in your own environment: validate it against your workspace, security and network policies,
+> naming, sizing, HA and backup requirements, identities and permissions, and your CI/CD setup.
+
 > Lakebase support in bundles is **Beta**. Tested with Databricks CLI **v1.21.0**, Lakebase Postgres 17, AWS.
 
 It answers four common questions:
